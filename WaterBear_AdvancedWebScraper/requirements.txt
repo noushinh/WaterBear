@@ -1,0 +1,10 @@
+Flask
+pyodbc
+requests
+beautifulsoup4
+pytesseract
+python-dotenv
+Pillow
+selenium
+webdriver-manager
+pyshark

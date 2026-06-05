@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Ranked Results</title>
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+	<style>
+		:root {
+			--bg: #f3f6f2;
+			--panel: #ffffff;
+			--line: #dfe6dd;
+			--text: #1f2430;
+			--muted: #616b78;
+			--accent: #0d6e6e;
+			--accent-soft: #e6f5f5;
+		}
+
+		* { box-sizing: border-box; }
+
+		body {
+			margin: 0;
+			font-family: "Space Grotesk", sans-serif;
+			background: linear-gradient(170deg, #edf5ef 0%, #eef1fa 100%);
+			color: var(--text);
+			min-height: 100vh;
+			padding: 28px 16px;
+			animation: appear 450ms ease-out;
+		}
+
+		.wrapper {
+			max-width: 1100px;
+			margin: 0 auto;
+		}
+
+		.topbar {
+			display: flex;
+			justify-content: space-between;
+			gap: 12px;
+			align-items: flex-start;
+			margin-bottom: 16px;
+			flex-wrap: wrap;
+		}
+
+		h1 {
+			margin: 0;
+			font-family: "Fraunces", serif;
+			font-size: clamp(1.6rem, 4vw, 2.4rem);
+			line-height: 1.1;
+		}
+
+		.meta {
+			color: var(--muted);
+			margin-top: 6px;
+			font-size: 0.95rem;
+		}
+
+		.actions {
+			display: flex;
+			gap: 10px;
+			align-items: center;
+			flex-wrap: wrap;
+		}
+
+		.btn {
+			text-decoration: none;
+			border: 1px solid transparent;
+			border-radius: 12px;
+			padding: 10px 14px;
+			font-weight: 600;
+			color: #fff;
+			background: var(--accent);
+			transition: transform 140ms ease, filter 140ms ease;
+		}
+
+		.btn:hover {
+			transform: translateY(-1px);
+			filter: brightness(0.95);
+		}
+
+		.panel {
+			background: var(--panel);
+			border: 1px solid var(--line);
+			border-radius: 16px;
+			overflow: hidden;
+			box-shadow: 0 12px 28px rgba(31, 36, 48, 0.08);
+		}
+
+		.message {
+			background: var(--accent-soft);
+			border-bottom: 1px solid var(--line);
+			padding: 12px 14px;
+			color: #184747;
+			font-weight: 500;
+		}
+
+		.table-wrap {
+			overflow-x: auto;
+		}
+
+		table {
+			width: 100%;
+			border-collapse: collapse;
+			min-width: 880px;
+			table-layout: fixed;
+		}
+
+		th,
+		td {
+			padding: 12px 14px;
+			border-bottom: 1px solid #edf1eb;
+			text-align: left;
+			vertical-align: top;
+		}
+
+		th:first-child,
+		td:first-child {
+			width: 72px;
+		}
+
+		th:last-child,
+		td:last-child {
+			width: 170px;
+		}
+
+		th {
+			font-size: 0.86rem;
+			text-transform: uppercase;
+			letter-spacing: 0.06em;
+			color: #6a7481;
+			background: #f9fbf8;
+			position: sticky;
+			top: 0;
+			z-index: 1;
+			white-space: normal;
+			line-height: 1.15;
+		}
+
+		td a {
+			color: #155d98;
+			word-break: break-all;
+		}
+
+		.score {
+			font-weight: 700;
+			color: #1f2f1f;
+		}
+
+		.pipeline-note {
+			margin-top: 10px;
+			font-size: 0.9rem;
+			color: var(--muted);
+		}
+
+		@keyframes appear {
+			from { opacity: 0; transform: translateY(4px); }
+			to { opacity: 1; transform: translateY(0); }
+		}
+	</style>
+</head>
+<body>
+	<div class="wrapper">
+		<div class="topbar">
+			<div>
+				<h1>Ranked Results</h1>
+				<p class="meta">Query: <strong>{{ search_term }}</strong> | Showing up to {{ max_results }} rows</p>
+				<p id="action-status" class="pipeline-note"></p>
+			</div>
+			<div class="actions">
+				<a class="btn" href="/">New Search</a>
+				<button class="btn" onclick="rerunPipeline(this)" style="background: #0a5151; cursor: pointer;">Re-run This Term</button>
+				<button class="btn" onclick="rerunScreenshotPipeline(this)" style="background: #1b6f5f; cursor: pointer;">Re-run Screenshot</button>
+				<button class="btn" onclick="runSavedTerms(this)" style="background: #214f7a; cursor: pointer;">Run Saved Terms (Missing)</button>
+			</div>
+		</div>
+
+		<section class="panel">
+			{% if message %}
+			<div class="message">{{ message }}</div>
+			{% endif %}
+
+			<div class="table-wrap">
+				<table>
+					<thead>
+						<tr>
+							<th>Rank</th>
+							<th>Matched Term</th>
+							<th>URL</th>
+							<th>Engine</th>
+							<th>Source</th>
+							<th>Weighted Frequency</th>
+						</tr>
+					</thead>
+					<tbody>
+						{% for row in rows %}
+						<tr>
+							<td>{{ loop.index }}</td>
+							<td>{{ row[0] }}</td>
+							<td><a href="{{ row[1] }}" target="_blank" rel="noopener noreferrer">{{ row[1] }}</a></td>
+							<td>{{ row[3] }}</td>
+							<td>{{ "Regular" if row[4] == "regular" else "Screenshot/OCR" }}</td>
+							<td class="score">{{ row[2] }}</td>
+						</tr>
+						{% endfor %}
+						{% if not rows %}
+						<tr>
+							<td colspan="6" style="color:#616b78;">No ranked rows to display yet.</td>
+						</tr>
+						{% endif %}
+					</tbody>
+				</table>
+			</div>
+		</section>
+	</div>
+
+	<script>
+		function setActionStatus(message, isError = false) {
+			const status = document.getElementById("action-status");
+			status.textContent = message;
+			status.style.color = isError ? "#b42328" : "#616b78";
+		}
+
+		async function rerunPipeline(buttonEl) {
+			const term = "{{ search_term }}";
+			if (!term) {
+				setActionStatus("No search term found.", true);
+				return;
+			}
+
+			const btn = buttonEl;
+			btn.disabled = true;
+			btn.style.opacity = "0.6";
+			const originalText = btn.textContent;
+			btn.textContent = "Running...";
+			setActionStatus("Starting pipeline for this term...");
+
+			try {
+				const formData = new FormData();
+				formData.append("search_term", term);
+
+				const response = await fetch("/add-and-run-pipeline", {
+					method: "POST",
+					body: formData,
+				});
+
+				const data = await response.json();
+
+				if (data.success) {
+					setActionStatus(data.message || "Pipeline started.");
+					btn.textContent = "Started";
+					setTimeout(() => {
+						location.reload();
+					}, 2000);
+				} else {
+					setActionStatus(`Error: ${data.message}`, true);
+				}
+			} catch (error) {
+				setActionStatus(`Error: ${error.message}`, true);
+			} finally {
+				btn.disabled = false;
+				btn.style.opacity = "1";
+				btn.textContent = originalText;
+			}
+		}
+
+		async function runSavedTerms(buttonEl) {
+			const btn = buttonEl;
+			btn.disabled = true;
+			btn.style.opacity = "0.6";
+			const originalText = btn.textContent;
+			btn.textContent = "Starting...";
+			setActionStatus("Starting saved-terms pipeline for missing rows...");
+
+			try {
+				const formData = new FormData();
+				formData.append("only_missing", "true");
+
+				const response = await fetch("/run-saved-terms-pipeline", {
+					method: "POST",
+					body: formData,
+				});
+				const data = await response.json();
+
+				if (data.success) {
+					setActionStatus(data.message || "Saved-terms pipeline started.");
+					setTimeout(() => {
+						location.reload();
+					}, 2500);
+				} else {
+					setActionStatus(`Error: ${data.message}`, true);
+				}
+			} catch (error) {
+				setActionStatus(`Error: ${error.message}`, true);
+			} finally {
+				btn.disabled = false;
+				btn.style.opacity = "1";
+				btn.textContent = originalText;
+			}
+		}
+
+		async function rerunScreenshotPipeline(buttonEl) {
+			const term = "{{ search_term }}";
+			if (!term) {
+				setActionStatus("No search term found.", true);
+				return;
+			}
+
+			const btn = buttonEl;
+			btn.disabled = true;
+			btn.style.opacity = "0.6";
+			const originalText = btn.textContent;
+			btn.textContent = "Running...";
+			setActionStatus("Starting screenshot pipeline for this term...");
+
+			try {
+				const formData = new FormData();
+				formData.append("search_term", term);
+
+				const response = await fetch("/add-and-run-screenshot-pipeline", {
+					method: "POST",
+					body: formData,
+				});
+
+				const data = await response.json();
+
+				if (data.success) {
+					setActionStatus(data.message || "Screenshot pipeline started.");
+					setTimeout(() => {
+						location.reload();
+					}, 2000);
+				} else {
+					setActionStatus(`Error: ${data.message}`, true);
+				}
+			} catch (error) {
+				setActionStatus(`Error: ${error.message}`, true);
+			} finally {
+				btn.disabled = false;
+				btn.style.opacity = "1";
+				btn.textContent = originalText;
+			}
+		}
+	</script>
+</body>
+</html>

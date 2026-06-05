@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>URLs Scraped</title>
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+	<style>
+		:root {
+			--bg: #f3f6f2;
+			--panel: #ffffff;
+			--line: #dfe6dd;
+			--text: #1f2430;
+			--muted: #616b78;
+			--accent: #0d6e6e;
+			--accent-soft: #e6f5f5;
+		}
+
+		* { box-sizing: border-box; }
+
+		body {
+			margin: 0;
+			font-family: "Space Grotesk", sans-serif;
+			background: linear-gradient(170deg, #edf5ef 0%, #eef1fa 100%);
+			color: var(--text);
+			min-height: 100vh;
+			padding: 28px 16px;
+		}
+
+		.wrapper {
+			max-width: 1200px;
+			margin: 0 auto;
+		}
+
+		.topbar {
+			display: flex;
+			justify-content: space-between;
+			gap: 12px;
+			align-items: flex-start;
+			margin-bottom: 20px;
+			flex-wrap: wrap;
+		}
+
+		h1 {
+			margin: 0;
+			font-family: "Fraunces", serif;
+			font-size: clamp(1.6rem, 4vw, 2.4rem);
+			line-height: 1.1;
+		}
+
+		.meta {
+			color: var(--muted);
+			margin-top: 6px;
+			font-size: 0.95rem;
+		}
+
+		.actions {
+			display: flex;
+			gap: 10px;
+			flex-wrap: wrap;
+		}
+
+		.btn {
+			text-decoration: none;
+			border: 1px solid transparent;
+			border-radius: 12px;
+			padding: 10px 14px;
+			font-weight: 600;
+			color: #fff;
+			background: var(--accent);
+			cursor: pointer;
+			transition: transform 140ms ease, filter 140ms ease;
+			display: inline-block;
+		}
+
+		.btn:hover {
+			transform: translateY(-1px);
+			filter: brightness(0.95);
+		}
+
+		.stats-grid {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+			gap: 12px;
+			margin-bottom: 20px;
+		}
+
+		.stat-card {
+			background: var(--panel);
+			border: 1px solid var(--line);
+			border-radius: 12px;
+			padding: 14px;
+			text-align: center;
+		}
+
+		.stat-value {
+			font-size: 2rem;
+			font-weight: 700;
+			color: var(--accent);
+			margin: 0;
+		}
+
+		.stat-label {
+			font-size: 0.8rem;
+			color: var(--muted);
+			margin: 6px 0 0 0;
+			text-transform: uppercase;
+			letter-spacing: 0.05em;
+		}
+
+		.stat-sub {
+			font-size: 0.78rem;
+			color: #4f6074;
+			margin-top: 6px;
+		}
+
+		.panel {
+			background: var(--panel);
+			border: 1px solid var(--line);
+			border-radius: 16px;
+			overflow: hidden;
+			box-shadow: 0 12px 28px rgba(31, 36, 48, 0.08);
+		}
+
+		.panel-header {
+			background: #f9fbf8;
+			border-bottom: 1px solid var(--line);
+			padding: 16px 14px;
+		}
+
+		.panel-header h2 {
+			margin: 0;
+			font-size: 1.1rem;
+		}
+
+		.table-wrap {
+			overflow-x: auto;
+		}
+
+		table {
+			width: 100%;
+			border-collapse: collapse;
+			min-width: 700px;
+		}
+
+		th, td {
+			padding: 12px 14px;
+			border-bottom: 1px solid #edf1eb;
+			text-align: left;
+			vertical-align: top;
+		}
+
+		th {
+			font-size: 0.85rem;
+			text-transform: uppercase;
+			letter-spacing: 0.06em;
+			color: #6a7481;
+			background: #f9fbf8;
+			position: sticky;
+			top: 0;
+			z-index: 1;
+		}
+
+		td a {
+			color: #155d98;
+			word-break: break-all;
+			text-decoration: none;
+		}
+
+		td a:hover {
+			text-decoration: underline;
+		}
+
+		.engine-badge {
+			display: inline-block;
+			background: var(--accent-soft);
+			color: var(--accent);
+			padding: 4px 8px;
+			border-radius: 6px;
+			font-size: 0.85rem;
+			font-weight: 600;
+		}
+
+		.date-text {
+			font-size: 0.9rem;
+			color: var(--muted);
+		}
+
+		.filters {
+			padding: 16px 14px;
+			background: #f9fbf8;
+			border-bottom: 1px solid var(--line);
+			display: flex;
+			gap: 16px;
+			flex-wrap: wrap;
+			align-items: center;
+		}
+
+		.filter-label {
+			font-weight: 600;
+			color: var(--text);
+			margin-right: 8px;
+		}
+
+		.engine-filter {
+			display: flex;
+			gap: 8px;
+			flex-wrap: wrap;
+		}
+
+		.filter-btn {
+			padding: 6px 12px;
+			border: 1px solid var(--line);
+			background: white;
+			border-radius: 6px;
+			cursor: pointer;
+			font-size: 0.9rem;
+			transition: all 140ms ease;
+			text-decoration: none;
+			color: var(--text);
+		}
+
+		.filter-btn:hover {
+			background: var(--accent-soft);
+			border-color: var(--accent);
+		}
+
+		.filter-btn.active {
+			background: var(--accent);
+			color: white;
+			border-color: var(--accent);
+		}
+
+		.status-badge {
+			display: inline-block;
+			padding: 4px 9px;
+			border-radius: 999px;
+			font-size: 0.78rem;
+			font-weight: 700;
+			letter-spacing: 0.02em;
+		}
+
+		.status-badge.included {
+			background: #e8f7ee;
+			color: #196d36;
+			border: 1px solid #b9e4c7;
+		}
+
+		.status-badge.excluded {
+			background: #fff5e8;
+			color: #8e4f00;
+			border: 1px solid #ffd7a3;
+		}
+
+		.reason-text {
+			font-size: 0.84rem;
+			color: #3e4b5c;
+			line-height: 1.35;
+		}
+
+		.empty-state {
+			padding: 40px 20px;
+			text-align: center;
+			color: var(--muted);
+		}
+
+		.info-box {
+			padding: 16px 14px;
+			background: #f0f4f8;
+			border-left: 4px solid var(--accent);
+		}
+
+		.info-box p {
+			margin: 0;
+			font-size: 0.9rem;
+		}
+	</style>
+</head>
+<body>
+	<div class="wrapper">
+		<div class="topbar">
+			<div>
+				<h1>URLs Scraped</h1>
+				<p class="meta">Browse raw versus cleaned URL outputs from your ETL pipeline.</p>
+			</div>
+			<div class="actions">
+				<a class="btn" href="/">Home</a>
+				<a class="btn" href="/etl-pipeline-status">ETL Pipeline Status</a>
+				<a class="btn" href="/screenshot-library">Screenshot Library</a>
+				<a class="btn" href="/search-terms">View Search Terms</a>
+			</div>
+		</div>
+
+		<div class="stats-grid">
+			{% set current_total = total_urls if view == "raw" else (total_clean_urls if view == "cleaned" else total_screenshot_urls) %}
+			{% set current_contributions = raw_engine_contributions if view == "raw" else (clean_engine_contributions if view == "cleaned" else screenshot_engine_contributions) %}
+			<div class="stat-card">
+				<p class="stat-value">{{ total_urls }}</p>
+				<p class="stat-label">Total Raw URLs</p>
+			</div>
+			<div class="stat-card">
+				<p class="stat-value">{{ total_clean_urls }}</p>
+				<p class="stat-label">Total Cleaned URLs</p>
+			</div>
+			<div class="stat-card">
+				<p class="stat-value">{{ total_screenshot_urls }}</p>
+				<p class="stat-label">Screenshot Clean URLs</p>
+			</div>
+			<div class="stat-card">
+				<p class="stat-value">{{ current_total }}</p>
+				<p class="stat-label">Rows In Current View</p>
+			</div>
+			{% for item in current_contributions %}
+			<div class="stat-card">
+				<p class="stat-value">{{ item.count }}</p>
+				<p class="stat-label">
+					{{ item.engine|upper }}
+					({{ "RAW" if view == "raw" else ("CLEAN" if view == "cleaned" else "SCREENSHOT") }})
+				</p>
+				<p class="stat-sub">{{ item.percentage }}% contribution</p>
+			</div>
+			{% endfor %}
+		</div>
+
+		<div class="panel">
+			<div class="filters">
+				<span class="filter-label">Category:</span>
+				<div class="engine-filter">
+					<a class="filter-btn {% if view == 'raw' %}active{% endif %}" href="/raw-urls?view=raw">Raw URLs</a>
+					<a class="filter-btn {% if view == 'cleaned' %}active{% endif %}" href="/raw-urls?view=cleaned">Cleaned URLs</a>
+					<a class="filter-btn {% if view == 'screenshot' %}active{% endif %}" href="/raw-urls?view=screenshot">Screenshot URLs</a>
+				</div>
+			</div>
+
+			<div class="info-box">
+				{% if view == "raw" %}
+				<p><strong>Raw URLs:</strong> directly scraped links before cleaning. The inclusion column shows whether each raw URL survived cleaning. The reason column explains why excluded rows were dropped.</p>
+				{% elif view == "cleaned" %}
+				<p><strong>Cleaned URLs:</strong> normalized and deduplicated URLs that were kept for downstream scoring. Each cleaned row links back to its source raw URL.</p>
+				{% else %}
+				<p><strong>Screenshot URLs:</strong> URLs extracted from SERP screenshots via OCR/HTML/PyShark-assisted capture. These rows are tagged as screenshot pipeline data.</p>
+				{% endif %}
+			</div>
+
+			{% if view == "raw" and raw_results %}
+				<div class="table-wrap">
+					<table>
+						<thead>
+							<tr>
+								<th>Raw ID</th>
+								<th>Search Term</th>
+								<th>Engine</th>
+								<th>Raw URL (Before Cleaning)</th>
+								<th>Included After Cleaning</th>
+								<th>Reason</th>
+								<th>Scraped Date</th>
+							</tr>
+						</thead>
+						<tbody>
+							{% for row in raw_results %}
+							<tr>
+								<td><strong>#{{ row.raw_id }}</strong></td>
+								<td><strong>{{ row.term_text[:40] }}{{ "..." if row.term_text|length > 40 else "" }}</strong></td>
+								<td><span class="engine-badge">{{ row.engine }}</span></td>
+								<td><a href="{{ row.raw_url }}" target="_blank" rel="noopener noreferrer">{{ row.raw_url[:60] }}{{ "..." if row.raw_url|length > 60 else "" }}</a></td>
+								<td>
+									{% if row.included %}
+									<span class="status-badge included">Included</span>
+									{% else %}
+									<span class="status-badge excluded">Excluded</span>
+									{% endif %}
+								</td>
+								<td><span class="reason-text">{{ row.reason }}</span></td>
+								<td><span class="date-text">{{ row.date_scraped }}</span></td>
+							</tr>
+							{% endfor %}
+						</tbody>
+					</table>
+				</div>
+			{% elif view == "cleaned" and clean_results %}
+				<div class="table-wrap">
+					<table>
+						<thead>
+							<tr>
+								<th>Clean ID</th>
+								<th>Search Term</th>
+								<th>Engine</th>
+								<th>Clean URL</th>
+								<th>Source Raw URL</th>
+								<th>Frequency Score</th>
+								<th>Scraped Date</th>
+							</tr>
+						</thead>
+						<tbody>
+							{% for row in clean_results %}
+							<tr>
+								<td><strong>#{{ row.clean_id }}</strong></td>
+								<td><strong>{{ row.term_text[:40] }}{{ "..." if row.term_text|length > 40 else "" }}</strong></td>
+								<td><span class="engine-badge">{{ row.engine }}</span></td>
+								<td><a href="{{ row.clean_url }}" target="_blank" rel="noopener noreferrer">{{ row.clean_url[:60] }}{{ "..." if row.clean_url|length > 60 else "" }}</a></td>
+								<td><a href="{{ row.source_raw_url }}" target="_blank" rel="noopener noreferrer">{{ row.source_raw_url[:60] }}{{ "..." if row.source_raw_url|length > 60 else "" }}</a></td>
+								<td><span class="engine-badge">{{ row.frequency_count }}</span></td>
+								<td><span class="date-text">{{ row.date_scraped }}</span></td>
+							</tr>
+							{% endfor %}
+						</tbody>
+					</table>
+				</div>
+			{% elif view == "screenshot" and screenshot_results %}
+				<div class="table-wrap">
+					<table>
+						<thead>
+							<tr>
+								<th>Screenshot Clean ID</th>
+								<th>Search Term</th>
+								<th>Engine</th>
+								<th>Screenshot Clean URL</th>
+								<th>Source Screenshot Raw URL</th>
+								<th>Frequency Score</th>
+								<th>Scraped Date</th>
+							</tr>
+						</thead>
+						<tbody>
+							{% for row in screenshot_results %}
+							<tr>
+								<td><strong>#{{ row.clean_id }}</strong></td>
+								<td><strong>{{ row.term_text[:40] }}{{ "..." if row.term_text|length > 40 else "" }}</strong></td>
+								<td><span class="engine-badge">{{ row.engine }}</span></td>
+								<td><a href="{{ row.clean_url }}" target="_blank" rel="noopener noreferrer">{{ row.clean_url[:60] }}{{ "..." if row.clean_url|length > 60 else "" }}</a></td>
+								<td><a href="{{ row.source_raw_url }}" target="_blank" rel="noopener noreferrer">{{ row.source_raw_url[:60] }}{{ "..." if row.source_raw_url|length > 60 else "" }}</a></td>
+								<td><span class="engine-badge">{{ row.frequency_count }}</span></td>
+								<td><span class="date-text">{{ row.date_scraped }}</span></td>
+							</tr>
+							{% endfor %}
+						</tbody>
+					</table>
+				</div>
+			{% else %}
+				<div class="empty-state">
+					<p><strong>No {{ "raw" if view == "raw" else ("cleaned" if view == "cleaned" else "screenshot") }} URLs found</strong></p>
+					<p>Run the ETL pipeline to populate this category.</p>
+					<a class="btn" href="/" style="margin-top: 12px;">Go to Home</a>
+				</div>
+			{% endif %}
+		</div>
+	</div>
+</body>
+</html>

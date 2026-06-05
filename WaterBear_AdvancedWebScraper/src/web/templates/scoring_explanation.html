@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>How Frequency Scoring Works</title>
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+	<style>
+		:root {
+			--bg: #f3f6f2;
+			--panel: #ffffff;
+			--line: #dfe6dd;
+			--text: #1f2430;
+			--muted: #616b78;
+			--accent: #0d6e6e;
+			--accent-soft: #e6f5f5;
+			--code-bg: #f5f5f5;
+		}
+
+		* { box-sizing: border-box; }
+
+		body {
+			margin: 0;
+			font-family: "Space Grotesk", sans-serif;
+			background: linear-gradient(170deg, #edf5ef 0%, #eef1fa 100%);
+			color: var(--text);
+			min-height: 100vh;
+			padding: 28px 16px;
+		}
+
+		.wrapper {
+			max-width: 900px;
+			margin: 0 auto;
+		}
+
+		.topbar {
+			display: flex;
+			justify-content: space-between;
+			gap: 12px;
+			align-items: flex-start;
+			margin-bottom: 20px;
+			flex-wrap: wrap;
+		}
+
+		h1 {
+			margin: 0;
+			font-family: "Fraunces", serif;
+			font-size: clamp(1.6rem, 4vw, 2.4rem);
+			line-height: 1.1;
+		}
+
+		h2 {
+			font-family: "Fraunces", serif;
+			font-size: 1.4rem;
+			margin-top: 28px;
+			margin-bottom: 12px;
+			color: var(--text);
+		}
+
+		h3 {
+			font-size: 1.1rem;
+			margin-top: 16px;
+			margin-bottom: 8px;
+			color: var(--text);
+		}
+
+		.meta {
+			color: var(--muted);
+			margin-top: 6px;
+			font-size: 0.95rem;
+		}
+
+		.actions {
+			display: flex;
+			gap: 10px;
+		}
+
+		.btn {
+			text-decoration: none;
+			border: 1px solid transparent;
+			border-radius: 12px;
+			padding: 10px 14px;
+			font-weight: 600;
+			color: #fff;
+			background: var(--accent);
+			cursor: pointer;
+			transition: transform 140ms ease, filter 140ms ease;
+			display: inline-block;
+		}
+
+		.btn:hover {
+			transform: translateY(-1px);
+			filter: brightness(0.95);
+		}
+
+		.panel {
+			background: var(--panel);
+			border: 1px solid var(--line);
+			border-radius: 16px;
+			overflow: hidden;
+			box-shadow: 0 12px 28px rgba(31, 36, 48, 0.08);
+			padding: 20px;
+			margin-bottom: 20px;
+		}
+
+		p {
+			line-height: 1.6;
+			color: var(--text);
+		}
+
+		.highlight {
+			background: var(--accent-soft);
+			padding: 2px 6px;
+			border-radius: 4px;
+			font-weight: 600;
+			color: var(--accent);
+		}
+
+		code {
+			background: var(--code-bg);
+			padding: 2px 6px;
+			border-radius: 4px;
+			font-family: "Courier New", monospace;
+			font-size: 0.9em;
+		}
+
+		.code-block {
+			background: var(--code-bg);
+			padding: 16px;
+			border-radius: 8px;
+			overflow-x: auto;
+			margin: 12px 0;
+			border-left: 4px solid var(--accent);
+		}
+
+		.code-block code {
+			background: transparent;
+			padding: 0;
+		}
+
+		.list-item {
+			margin: 8px 0;
+			padding-left: 24px;
+			position: relative;
+		}
+
+		.list-item:before {
+			content: "▸";
+			position: absolute;
+			left: 0;
+			color: var(--accent);
+			font-weight: 700;
+		}
+
+		.example-box {
+			background: #f9fbf8;
+			border: 1px solid var(--line);
+			border-radius: 8px;
+			padding: 16px;
+			margin: 16px 0;
+		}
+
+		.example-box h4 {
+			margin: 0 0 12px 0;
+			color: var(--accent);
+			font-weight: 600;
+		}
+
+		table {
+			width: 100%;
+			border-collapse: collapse;
+			margin: 12px 0;
+		}
+
+		th, td {
+			padding: 10px 12px;
+			text-align: left;
+			border-bottom: 1px solid var(--line);
+		}
+
+		th {
+			background: #f9fbf8;
+			font-weight: 600;
+			color: var(--text);
+		}
+
+		.formula {
+			background: var(--code-bg);
+			padding: 12px;
+			border-radius: 8px;
+			margin: 12px 0;
+			font-family: "Courier New", monospace;
+			text-align: center;
+		}
+
+		.calculation-step {
+			margin: 12px 0;
+			padding: 12px;
+			background: #f9fbf8;
+			border-left: 4px solid var(--accent);
+		}
+
+		.calculation-step code {
+			background: transparent;
+		}
+	</style>
+</head>
+<body>
+	<div class="wrapper">
+		<div class="topbar">
+			<div>
+				<h1>How Frequency Scoring Works</h1>
+				<p class="meta">Understanding how pages are ranked</p>
+			</div>
+			<div class="actions">
+				<a class="btn" href="/">Home</a>
+				<a class="btn" href="/search-terms">View Search Terms</a>
+			</div>
+		</div>
+
+		<div class="panel">
+			<h2>Overview</h2>
+			<p>
+				When you search for a term, the application visits each URL and <span class="highlight">counts how many times your search term appears</span> on that page.
+				Pages with higher counts are ranked higher because they're more likely to be relevant to your search.
+			</p>
+		</div>
+
+		<div class="panel">
+			<h2>The Scoring Formula</h2>
+			<p>The frequency score is calculated as:</p>
+			<div class="formula">
+				<strong>Score = ((Exact Phrase Count × 10) + (Token Count)) × Source Multiplier</strong>
+			</div>
+			<p>
+				Source multipliers:
+				<span class="highlight">Regular pipeline = {{ scoring_info.scoring_algorithm.source_weights.regular_pipeline_multiplier }}</span>,
+				<span class="highlight">Screenshot pipeline = {{ scoring_info.scoring_algorithm.source_weights.screenshot_pipeline_multiplier }}</span>,
+				<span class="highlight">Screenshot URL also found in regular = {{ scoring_info.scoring_algorithm.source_weights.screenshot_match_found_in_regular }}</span>
+			</p>
+
+			<h3>Step 1: Exact Phrase Matching</h3>
+			<p>
+				The system first looks for <span class="highlight">exact matches</span> of your entire search term on the page.
+				These are heavily weighted because finding the exact phrase is a strong indicator of relevance.
+			</p>
+			<div class="calculation-step">
+				Exact Phrase Score = Number of times the full search term appears × 10
+			</div>
+
+			<h3>Step 2: Token Matching</h3>
+			<p>
+				If the exact phrase appears zero times, the system looks for individual <span class="highlight">tokens</span> (important words).
+				Tokens are individual words from your search term that are at least 4 characters long and are not "stop words".
+			</p>
+			<div class="calculation-step">
+				Token Score = Sum of counts for each important word in your search term
+			</div>
+
+			<h3>Final Score</h3>
+			<p>The page's final frequency score is the base score multiplied by the source multiplier.</p>
+			<div class="calculation-step">
+				<strong>Final Score = (Exact Phrase Score + Token Score) × Source Multiplier</strong>
+			</div>
+		</div>
+
+		<div class="panel">
+			<h2>Stop Words (Ignored)</h2>
+			<p>
+				These common words are <span class="highlight">excluded from token matching</span> because they appear in almost all text:
+			</p>
+			<div class="code-block">
+				<code>and, or, the, for, with, into, from, that, this, rate</code>
+			</div>
+			<p>
+				This prevents common words from inflating the score. For example, in "childhood cancer treatment",
+				"treatment" won't be counted toward the score since it's a stop word.
+			</p>
+		</div>
+
+		<div class="panel">
+			<h2>Token Rules</h2>
+			<table>
+				<thead>
+					<tr>
+						<th>Rule</th>
+						<th>Details</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<td><strong>Minimum Length</strong></td>
+						<td>Only words with 4+ characters are counted as tokens</td>
+					</tr>
+					<tr>
+						<td><strong>Stop Words</strong></td>
+						<td>Common words like "the", "and", "or" are excluded</td>
+					</tr>
+					<tr>
+						<td><strong>Case Insensitive</strong></td>
+						<td>Matching is case-insensitive ("Cancer" = "cancer")</td>
+					</tr>
+					<tr>
+						<td><strong>Word Boundaries</strong></td>
+						<td>Only complete words are matched (not substrings)</td>
+					</tr>
+				</tbody>
+			</table>
+		</div>
+
+		<div class="panel">
+			<h2>Example Calculation</h2>
+			<div class="example-box">
+				<h4>Search Term</h4>
+				<p><strong>"childhood cancer immunotherapy success rate"</strong></p>
+			</div>
+
+			<div class="example-box">
+				<h4>Important Tokens Extracted</h4>
+				<p>After removing stop words and applying minimum length rules:</p>
+				<div class="list-item"><strong>childhood</strong> (9 chars)</div>
+				<div class="list-item"><strong>cancer</strong> (6 chars)</div>
+				<div class="list-item"><strong>immunotherapy</strong> (13 chars)</div>
+				<div class="list-item"><strong>success</strong> (7 chars)</div>
+				<p style="margin-top: 12px; font-size: 0.9rem; color: var(--muted);">
+					"rate" is excluded because it's a stop word.
+				</p>
+			</div>
+
+			<div class="example-box">
+				<h4>Sample Page Content</h4>
+				<p style="background: #f5f5f5; padding: 12px; border-radius: 4px; font-family: monospace; font-size: 0.9em;">
+					"Childhood cancer immunotherapy is showing high success rates in recent studies.
+					Childhood cancer treatment options including immunotherapy have improved success rates dramatically..."
+				</p>
+			</div>
+
+			<div class="example-box">
+				<h4>Calculation Steps</h4>
+				<div class="calculation-step">
+					<strong>Step 1: Count exact phrase</strong><br>
+					Exact phrase "childhood cancer immunotherapy success rate" appears: <strong>0 times</strong><br>
+					Exact phrase score = 0 × 10 = <strong>0</strong>
+				</div>
+				<div class="calculation-step">
+					<strong>Step 2: Count tokens</strong><br>
+					• "childhood" appears: 2 times<br>
+					• "cancer" appears: 1 time<br>
+					• "immunotherapy" appears: 2 times<br>
+					• "success" appears: 2 times<br>
+					Token score = 2 + 1 + 2 + 2 = <strong>7</strong>
+				</div>
+				<div class="calculation-step">
+					<strong>Step 3: Apply source multiplier</strong><br>
+					Regular pipeline final score: <strong>{{ scoring_info.example.calculation.final_score_regular }}</strong><br>
+					Screenshot pipeline final score: <strong>{{ scoring_info.example.calculation.final_score_screenshot }}</strong>
+				</div>
+			</div>
+		</div>
+
+		<div class="panel">
+			<h2>Why This Scoring Method?</h2>
+			<div class="list-item">
+				<strong>Exact phrases are heavily weighted</strong> because they strongly indicate relevance
+			</div>
+			<div class="list-item">
+				<strong>Tokens are included</strong> because pages might discuss your topic without using the exact phrase
+			</div>
+			<div class="list-item">
+				<strong>Stop words are excluded</strong> to avoid noise and focus on meaningful content
+			</div>
+			<div class="list-item">
+				<strong>Minimum word length is 4 characters</strong> to avoid matching irrelevant short words
+			</div>
+			<div class="list-item">
+				<strong>Case-insensitive matching</strong> ensures consistent results regardless of capitalization
+			</div>
+		</div>
+
+		<div class="panel">
+			<h2>Ranking Results</h2>
+			<p>
+				After all URLs are scored, they're displayed in <span class="highlight">descending order by frequency score</span>
+				(highest scores first). This means the most relevant pages appear at the top of your search results.
+			</p>
+		</div>
+	</div>
+</body>
+</html>

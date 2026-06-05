@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>ETL Pipeline Status</title>
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+	<style>
+		:root {
+			--bg: #f3f6f2;
+			--panel: #ffffff;
+			--line: #dfe6dd;
+			--text: #1f2430;
+			--muted: #616b78;
+			--accent: #0d6e6e;
+			--accent-soft: #e6f5f5;
+			--success: #2e7d32;
+			--warning: #f57c00;
+		}
+
+		* { box-sizing: border-box; }
+
+		body {
+			margin: 0;
+			font-family: "Space Grotesk", sans-serif;
+			background: linear-gradient(170deg, #edf5ef 0%, #eef1fa 100%);
+			color: var(--text);
+			min-height: 100vh;
+			padding: 28px 16px;
+		}
+
+		.wrapper {
+			max-width: 1100px;
+			margin: 0 auto;
+		}
+
+		.topbar {
+			display: flex;
+			justify-content: space-between;
+			gap: 12px;
+			align-items: flex-start;
+			margin-bottom: 20px;
+			flex-wrap: wrap;
+		}
+
+		h1 {
+			margin: 0;
+			font-family: "Fraunces", serif;
+			font-size: clamp(1.6rem, 4vw, 2.4rem);
+			line-height: 1.1;
+		}
+
+		h2 {
+			margin-top: 0;
+			font-family: "Fraunces", serif;
+			font-size: 1.2rem;
+			color: var(--text);
+		}
+
+		.meta {
+			color: var(--muted);
+			margin-top: 6px;
+			font-size: 0.95rem;
+		}
+
+		.actions {
+			display: flex;
+			gap: 10px;
+			flex-wrap: wrap;
+		}
+
+		.btn {
+			text-decoration: none;
+			border: 1px solid transparent;
+			border-radius: 12px;
+			padding: 10px 14px;
+			font-weight: 600;
+			color: #fff;
+			background: var(--accent);
+			cursor: pointer;
+			transition: transform 140ms ease, filter 140ms ease;
+			display: inline-block;
+		}
+
+		.btn:hover {
+			transform: translateY(-1px);
+			filter: brightness(0.95);
+		}
+
+		.stats-grid {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+			gap: 12px;
+			margin-bottom: 20px;
+		}
+
+		.stat-card {
+			background: var(--panel);
+			border: 1px solid var(--line);
+			border-radius: 12px;
+			padding: 16px;
+			text-align: center;
+		}
+
+		.stat-value {
+			font-size: 2.5rem;
+			font-weight: 700;
+			color: var(--accent);
+			margin: 0;
+		}
+
+		.stat-label {
+			font-size: 0.85rem;
+			color: var(--muted);
+			margin: 8px 0 0 0;
+			text-transform: uppercase;
+			letter-spacing: 0.05em;
+		}
+
+		.panel {
+			background: var(--panel);
+			border: 1px solid var(--line);
+			border-radius: 16px;
+			overflow: hidden;
+			box-shadow: 0 12px 28px rgba(31, 36, 48, 0.08);
+			margin-bottom: 20px;
+		}
+
+		.panel-header {
+			background: #f9fbf8;
+			border-bottom: 1px solid var(--line);
+			padding: 16px 14px;
+		}
+
+		.panel-header h2 {
+			margin: 0;
+		}
+
+		.panel-content {
+			padding: 16px 14px;
+		}
+
+		.cleaning-process {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+			gap: 16px;
+			margin: 16px 0;
+		}
+
+		.process-step {
+			background: #f9fbf8;
+			padding: 16px;
+			border-radius: 8px;
+			border-left: 4px solid var(--accent);
+		}
+
+		.step-title {
+			font-weight: 600;
+			color: var(--accent);
+			margin: 0 0 8px 0;
+		}
+
+		.step-content {
+			margin: 0;
+			color: var(--muted);
+			font-size: 0.9rem;
+		}
+
+		table {
+			width: 100%;
+			border-collapse: collapse;
+			margin: 12px 0;
+		}
+
+		th, td {
+			padding: 10px 12px;
+			text-align: left;
+			border-bottom: 1px solid var(--line);
+		}
+
+		th {
+			background: #f9fbf8;
+			font-weight: 600;
+			color: var(--text);
+			font-size: 0.9rem;
+		}
+
+		.url-count-badge {
+			display: inline-block;
+			background: var(--accent-soft);
+			color: var(--accent);
+			padding: 4px 8px;
+			border-radius: 6px;
+			font-weight: 600;
+			font-size: 0.85rem;
+		}
+
+		.progress-bar {
+			width: 100%;
+			height: 8px;
+			background: #e0e0e0;
+			border-radius: 4px;
+			overflow: hidden;
+			margin: 8px 0;
+		}
+
+		.progress-fill {
+			height: 100%;
+			background: var(--accent);
+			transition: width 300ms ease;
+		}
+
+		.empty-state {
+			padding: 40px 20px;
+			text-align: center;
+			color: var(--muted);
+		}
+
+		.info-box {
+			background: #f0f4f8;
+			border-left: 4px solid var(--accent);
+			padding: 12px 14px;
+			border-radius: 6px;
+			margin: 12px 0;
+		}
+
+		.info-box p {
+			margin: 0;
+			font-size: 0.9rem;
+		}
+
+		.engine-details {
+			margin-top: 8px;
+		}
+
+		.engine-details summary {
+			cursor: pointer;
+			font-weight: 600;
+			color: var(--accent);
+			font-size: 0.9rem;
+			list-style: none;
+		}
+
+		.engine-details summary::-webkit-details-marker {
+			display: none;
+		}
+
+		.engine-details summary::before {
+			content: "> ";
+			font-weight: 700;
+		}
+
+		.engine-details[open] summary::before {
+			content: "v ";
+		}
+
+		.engine-subtable {
+			margin-top: 8px;
+			width: 100%;
+			border-collapse: collapse;
+			background: #fbfdfb;
+		}
+
+		.engine-subtable th,
+		.engine-subtable td {
+			padding: 8px 10px;
+			border-bottom: 1px solid #e8efea;
+			font-size: 0.85rem;
+		}
+
+		.engine-subtable th {
+			background: #f3f8f4;
+			font-size: 0.8rem;
+			color: #4f5f70;
+		}
+
+		.pct-text {
+			color: #355169;
+			font-weight: 600;
+		}
+	</style>
+</head>
+<body>
+	<div class="wrapper">
+		<div class="topbar">
+			<div>
+				<h1>ETL Pipeline Status</h1>
+				<p class="meta">View the data processing workflow</p>
+			</div>
+			<div class="actions">
+				<a class="btn" href="/">Home</a>
+				<a class="btn" href="/raw-urls">URLs Scraped</a>
+				<a class="btn" href="/search-terms">View Search Terms</a>
+			</div>
+		</div>
+
+		<div class="stats-grid">
+			<div class="stat-card">
+				<p class="stat-value">{{ total_raw }}</p>
+				<p class="stat-label">Raw URLs Scraped</p>
+			</div>
+			<div class="stat-card">
+				<p class="stat-value">{{ total_clean }}</p>
+				<p class="stat-label">Clean URLs (Deduped)</p>
+			</div>
+			<div class="stat-card">
+				<p class="stat-value">{{ removed }}</p>
+				<p class="stat-label">Removed/Duplicates</p>
+			</div>
+			{% if total_raw > 0 %}
+			<div class="stat-card">
+				<p class="stat-value">{{ ((total_clean / total_raw) * 100)|int }}%</p>
+				<p class="stat-label">Retention Rate</p>
+			</div>
+			{% endif %}
+		</div>
+
+		<div class="panel">
+			<div class="panel-header">
+				<h2>Cleaning Process Overview</h2>
+			</div>
+			<div class="panel-content">
+				<div class="info-box">
+					<p>
+						<strong>How URLs get cleaned:</strong>
+						1) Raw URLs scraped from Google, Bing, DuckDuckGo, Yahoo
+						2) Duplicates removed (same URL appearing multiple times)
+						3) Tracking/wrapper URLs normalized (Google redirects decoded)
+						4) Ads and internal search engine links removed
+						5) Clean URLs indexed for frequency scoring
+					</p>
+				</div>
+
+				<h3 style="margin-top: 20px;">Per-Term Breakdown</h3>
+				<table>
+					<thead>
+						<tr>
+							<th>Search Term</th>
+							<th style="text-align: right;">Raw URLs</th>
+							<th style="text-align: right;">Clean URLs</th>
+							<th style="text-align: right;">Removed</th>
+							<th style="text-align: right;">Retention</th>
+						</tr>
+					</thead>
+					<tbody>
+						{% if cleaning_details %}
+							{% for term_id, term_text, raw_count, clean_count in cleaning_details %}
+							<tr>
+								<td><strong>{{ term_text[:50] }}{{ "..." if term_text|length > 50 else "" }}</strong></td>
+								<td style="text-align: right;">{{ raw_count }}</td>
+								<td style="text-align: right;"><span class="url-count-badge">{{ clean_count }}</span></td>
+								<td style="text-align: right;">{{ raw_count - clean_count }}</td>
+								<td style="text-align: right;">
+									{% if raw_count > 0 %}
+										{{ ((clean_count / raw_count) * 100)|int }}%
+									{% else %}
+										—
+									{% endif %}
+								</td>
+							</tr>
+							<tr>
+								<td colspan="5">
+									<div class="progress-bar">
+										<div class="progress-fill" style="width: {% if raw_count > 0 %}{{ (clean_count / raw_count) * 100 }}{% else %}0{% endif %}%;"></div>
+									</div>
+									<details class="engine-details">
+										<summary>Engine contribution breakdown for this term</summary>
+										{% set engine_rows = engine_breakdown_by_term.get(term_id, []) %}
+										{% if engine_rows %}
+										<table class="engine-subtable">
+											<thead>
+												<tr>
+													<th>Engine</th>
+													<th style="text-align: right;">Raw Count</th>
+													<th style="text-align: right;">Raw % Of Term</th>
+													<th style="text-align: right;">Clean Count</th>
+													<th style="text-align: right;">Clean % Of Term</th>
+												</tr>
+											</thead>
+											<tbody>
+												{% for item in engine_rows %}
+												<tr>
+													<td><span class="url-count-badge">{{ item[0] }}</span></td>
+													<td style="text-align: right;">{{ item[1] }}</td>
+													<td style="text-align: right;"><span class="pct-text">{{ "%.1f"|format(item[2]) }}%</span></td>
+													<td style="text-align: right;">{{ item[3] }}</td>
+													<td style="text-align: right;"><span class="pct-text">{{ "%.1f"|format(item[4]) }}%</span></td>
+												</tr>
+												{% endfor %}
+											</tbody>
+										</table>
+										{% else %}
+										<p style="margin: 10px 0 0; color: var(--muted); font-size: 0.88rem;">No engine-level rows yet for this term.</p>
+										{% endif %}
+									</details>
+								</td>
+							</tr>
+							{% endfor %}
+						{% else %}
+							<tr>
+								<td colspan="5" style="text-align: center; padding: 20px; color: var(--muted);">
+									No data available. Run the pipeline to see cleaning statistics.
+								</td>
+							</tr>
+						{% endif %}
+					</tbody>
+				</table>
+			</div>
+		</div>
+
+		<div class="panel">
+			<div class="panel-header">
+				<h2>Next Steps in Pipeline</h2>
+			</div>
+			<div class="panel-content">
+				<div class="cleaning-process">
+					<div class="process-step">
+						<p class="step-title">Raw Results</p>
+						<p class="step-content">URLs extracted from search engine results</p>
+					</div>
+					<div class="process-step">
+						<p class="step-title">Clean Results</p>
+						<p class="step-content">Deduplicated and normalized URLs</p>
+					</div>
+					<div class="process-step">
+						<p class="step-title">Scoring</p>
+						<p class="step-content">Download pages and count term frequency</p>
+					</div>
+					<div class="process-step">
+						<p class="step-title">Ranking</p>
+						<p class="step-content">Display in GUI sorted by frequency score</p>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</body>
+</html>

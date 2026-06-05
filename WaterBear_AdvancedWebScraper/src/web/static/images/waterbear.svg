@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="g" x1="0" x2="1">
+      <stop offset="0" stop-color="#cfe7ff"/>
+      <stop offset="1" stop-color="#a7d1ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="16" fill="#0f1724"/>
+  <circle cx="64" cy="56" r="36" fill="#ffffff" stroke="#e6eef7" stroke-width="2"/>
+  <!-- Nose -->
+  <ellipse cx="64" cy="66" rx="6" ry="5" fill="#0b3b63"/>
+  <!-- Eyes -->
+  <circle cx="52" cy="56" r="4" fill="#2b3440"/>
+  <circle cx="76" cy="56" r="4" fill="#2b3440"/>
+  <!-- Glasses -->
+  <rect x="42" y="48" width="16" height="12" rx="3" fill="none" stroke="#1f4668" stroke-width="3"/>
+  <rect x="70" y="48" width="16" height="12" rx="3" fill="none" stroke="#1f4668" stroke-width="3"/>
+  <rect x="58" y="53" width="12" height="3" fill="#1f4668"/>
+  <!-- Paws -->
+  <ellipse cx="48" cy="88" rx="10" ry="6" fill="#ffffff" opacity="0.95"/>
+  <ellipse cx="80" cy="88" rx="10" ry="6" fill="#ffffff" opacity="0.95"/>
+</svg>

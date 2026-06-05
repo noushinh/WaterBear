@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Search Terms</title>
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+	<style>
+		:root {
+			--bg: #f3f6f2;
+			--panel: #ffffff;
+			--line: #dfe6dd;
+			--text: #1f2430;
+			--muted: #616b78;
+			--accent: #0d6e6e;
+			--accent-soft: #e6f5f5;
+			--success: #2e7d32;
+			--warning: #f57c00;
+		}
+
+		* { box-sizing: border-box; }
+
+		body {
+			margin: 0;
+			font-family: "Space Grotesk", sans-serif;
+			background: linear-gradient(170deg, #edf5ef 0%, #eef1fa 100%);
+			color: var(--text);
+			min-height: 100vh;
+			padding: 28px 16px;
+		}
+
+		.wrapper {
+			max-width: 1100px;
+			margin: 0 auto;
+		}
+
+		.topbar {
+			display: flex;
+			justify-content: space-between;
+			gap: 12px;
+			align-items: flex-start;
+			margin-bottom: 20px;
+			flex-wrap: wrap;
+		}
+
+		h1 {
+			margin: 0;
+			font-family: "Fraunces", serif;
+			font-size: clamp(1.6rem, 4vw, 2.4rem);
+			line-height: 1.1;
+		}
+
+		.meta {
+			color: var(--muted);
+			margin-top: 6px;
+			font-size: 0.95rem;
+		}
+
+		.actions {
+			display: flex;
+			gap: 10px;
+			flex-wrap: wrap;
+		}
+
+		.btn {
+			text-decoration: none;
+			border: 1px solid transparent;
+			border-radius: 12px;
+			padding: 10px 14px;
+			font-weight: 600;
+			color: #fff;
+			background: var(--accent);
+			cursor: pointer;
+			transition: transform 140ms ease, filter 140ms ease;
+			display: inline-block;
+		}
+
+		.btn:hover {
+			transform: translateY(-1px);
+			filter: brightness(0.95);
+		}
+
+		.btn-reset {
+			background: var(--warning);
+		}
+
+		.panel {
+			background: var(--panel);
+			border: 1px solid var(--line);
+			border-radius: 16px;
+			overflow: hidden;
+			box-shadow: 0 12px 28px rgba(31, 36, 48, 0.08);
+			margin-bottom: 20px;
+		}
+
+		.panel-header {
+			background: #f9fbf8;
+			border-bottom: 1px solid var(--line);
+			padding: 16px 14px;
+		}
+
+		.panel-header h2 {
+			margin: 0;
+			font-size: 1.1rem;
+			color: var(--text);
+		}
+
+		.panel-content {
+			padding: 16px 14px;
+		}
+
+		.term-list {
+			list-style: none;
+			padding: 0;
+			margin: 0;
+		}
+
+		.term-item {
+			padding: 12px 14px;
+			border-bottom: 1px solid #edf1eb;
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			gap: 12px;
+		}
+
+		.term-item:last-child {
+			border-bottom: none;
+		}
+
+		.term-text {
+			font-weight: 500;
+			color: var(--text);
+			flex: 1;
+		}
+
+		.term-actions {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			flex-wrap: wrap;
+		}
+
+		.term-badge {
+			background: var(--accent-soft);
+			color: var(--accent);
+			padding: 4px 8px;
+			border-radius: 6px;
+			font-size: 0.85rem;
+			font-weight: 600;
+		}
+
+		.term-badge.empty {
+			background: #f5f5f5;
+			color: var(--muted);
+		}
+
+		.reset-button {
+			margin-top: 16px;
+			padding: 12px 16px;
+			background: var(--warning);
+			color: white;
+			border: none;
+			border-radius: 12px;
+			cursor: pointer;
+			font-weight: 600;
+			transition: filter 140ms ease;
+		}
+
+		.reset-button:hover {
+			filter: brightness(0.9);
+		}
+
+		.stats {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+			gap: 12px;
+			margin-bottom: 20px;
+		}
+
+		.stat-card {
+			background: var(--panel);
+			border: 1px solid var(--line);
+			border-radius: 12px;
+			padding: 16px;
+			text-align: center;
+		}
+
+		.stat-value {
+			font-size: 2rem;
+			font-weight: 700;
+			color: var(--accent);
+			margin: 0;
+		}
+
+		.stat-label {
+			font-size: 0.85rem;
+			color: var(--muted);
+			margin: 8px 0 0 0;
+		}
+
+		.empty-state {
+			padding: 40px 20px;
+			text-align: center;
+			color: var(--muted);
+		}
+
+		.empty-state p {
+			margin: 10px 0;
+		}
+
+		.run-actions {
+			display: flex;
+			gap: 10px;
+			flex-wrap: wrap;
+			margin-top: 12px;
+		}
+
+		.status-text {
+			margin-top: 10px;
+			font-size: 0.9rem;
+			color: var(--muted);
+		}
+
+		.sub-heading {
+			margin: 0 0 10px 0;
+			font-size: 0.9rem;
+			color: var(--muted);
+		}
+
+		.btn-danger {
+			background: #b42328;
+		}
+
+		.btn-danger:hover {
+			filter: brightness(0.92);
+		}
+
+		.btn-small {
+			padding: 6px 10px;
+			font-size: 0.8rem;
+			border-radius: 8px;
+		}
+
+		.progress {
+			width: 100%;
+			height: 8px;
+			background: #e0e7ed;
+			border-radius: 99px;
+			overflow: hidden;
+			margin-top: 10px;
+		}
+
+		.progress > span {
+			display: block;
+			height: 100%;
+			width: 0;
+			background: linear-gradient(90deg, #0d6e6e, #2e7d32);
+			transition: width 220ms ease;
+		}
+
+		.status-detail {
+			margin-top: 6px;
+			font-size: 0.85rem;
+			color: var(--muted);
+		}
+
+		@media (max-width: 680px) {
+			.term-item {
+				flex-direction: column;
+				align-items: flex-start;
+			}
+
+			.term-actions {
+				width: 100%;
+				justify-content: space-between;
+			}
+		}
+	</style>
+</head>
+<body>
+	<div class="wrapper">
+		<div class="topbar">
+			<div>
+				<h1>Search Terms</h1>
+				<p class="meta">Total terms: <strong>{{ total_terms }}</strong></p>
+			</div>
+			<div class="actions">
+				<a class="btn" href="/">Home</a>
+				<a class="btn" href="/how-scoring-works">How Scoring Works?</a>
+				<a class="btn" href="/etl-pipeline-status">ETL Pipeline Status</a>
+				<a class="btn" href="/raw-urls">URLs Scraped</a>
+			</div>
+		</div>
+
+		<div class="stats">
+			<div class="stat-card">
+				<p class="stat-value">{{ total_terms }}</p>
+				<p class="stat-label">Total Terms</p>
+			</div>
+			<div class="stat-card">
+				<p class="stat-value">{{ grouped_terms|length }}</p>
+				<p class="stat-label">Groups</p>
+			</div>
+		</div>
+
+		<div class="panel">
+			<div class="panel-header">
+				<h2>Run Pipeline For Saved Terms</h2>
+			</div>
+			<div class="panel-content">
+				<p style="color: var(--muted); margin-top: 0;">
+					Saved terms are the persistent search criteria stored in SearchTerms. Running pipeline populates raw URLs, clean URLs, and ranked frequency rows.
+				</p>
+				<div class="run-actions">
+					<button class="btn" type="button" onclick="runSavedPipeline(true)">Run Missing Terms</button>
+					<button class="btn" type="button" onclick="runSavedPipeline(false)">Run All Terms</button>
+				</div>
+				<p id="run-status" class="status-text"></p>
+				<div class="progress"><span id="pipeline-progress"></span></div>
+				<p id="pipeline-detail" class="status-detail"></p>
+			</div>
+		</div>
+
+		{% if grouped_terms %}
+			{% for group_name, terms in grouped_terms|dictsort %}
+			<div class="panel">
+				<div class="panel-header">
+					<h2>{{ group_name }}</h2>
+				</div>
+				<div class="panel-content">
+					{% if group_name == "Uncategorized" %}
+					<p class="sub-heading">Additional terms saved that are not part of the project assignment.</p>
+					<div class="run-actions" style="margin-top: 0;">
+						<button class="btn btn-danger btn-small" type="button" onclick="deleteAllNonProjectTerms()">Delete All Additional Terms</button>
+					</div>
+					<p id="bulk-delete-status" class="status-text" style="margin-top: 6px;"></p>
+					{% endif %}
+					<ul class="term-list">
+						{% for term_id, term_text, count in terms %}
+						<li class="term-item">
+							<span class="term-text">{{ term_text }}</span>
+							<div class="term-actions">
+								<span class="term-badge {% if count == 0 %}empty{% endif %}">
+									{{ count }} result{{ "s" if count != 1 else "" }}
+								</span>
+								{% if group_name == "Uncategorized" and term_id not in protected_term_ids %}
+								<button class="btn btn-danger btn-small" type="button" onclick='deleteSingleTerm({{ term_id }}, {{ term_text | tojson }})'>Delete</button>
+								{% endif %}
+							</div>
+						</li>
+						{% endfor %}
+					</ul>
+				</div>
+			</div>
+			{% endfor %}
+
+			<div class="panel" id="reset">
+				<div class="panel-header">
+					<h2>🔄 Database Management</h2>
+				</div>
+				<div class="panel-content">
+					<p style="color: var(--muted); margin-top: 0;">
+						Click the button below to clear all ETL results (RawResults, CleanResults, TermFrequencies).
+						Your search terms will be preserved.
+					</p>
+					<button id="reset-btn" class="reset-button" onclick="resetDatabase(this)">
+						[!] Clear ETL Results & Reset Database
+					</button>
+					<p id="reset-status" class="status-text" style="margin-top: 12px;"></p>
+					<div class="progress"><span id="reset-progress"></span></div>
+					<p id="reset-detail" class="status-detail"></p>
+				</div>
+			</div>
+		{% else %}
+			<div class="panel">
+				<div class="empty-state">
+					<p><strong>No search terms found</strong></p>
+					<p>Import or add search terms to get started.</p>
+					<a class="btn" href="/">Go Home</a>
+				</div>
+			</div>
+		{% endif %}
+	</div>
+
+	<script>
+		let pipelinePollTimer = null;
+		let resetPollTimer = null;
+
+		function setText(id, text, color) {
+			const el = document.getElementById(id);
+			if (!el) {
+				return;
+			}
+			el.textContent = text;
+			if (color) {
+				el.style.color = color;
+			}
+		}
+
+		function renderPipelineState(state) {
+			const total = Number(state.total_terms || 0);
+			const processed = Number(state.processed_terms || 0);
+			const running = Boolean(state.is_running);
+
+			let percent = 0;
+			if (total > 0) {
+				percent = Math.max(0, Math.min(100, Math.round((processed / total) * 100)));
+			}
+
+			document.getElementById('pipeline-progress').style.width = `${percent}%`;
+
+			if (running) {
+				setText('run-status', `Pipeline running: ${processed}/${total} term(s) complete`, 'var(--muted)');
+				setText('pipeline-detail', state.current_term ? `Current term: ${state.current_term}` : 'Preparing next term...', 'var(--muted)');
+				return;
+			}
+
+			setText('run-status', state.summary || 'No pipeline job has been started yet.', 'var(--success)');
+			if (state.failures && state.failures.length > 0) {
+				setText('pipeline-detail', `Last run reported ${state.failures.length} failure(s).`, '#d32f2f');
+			} else {
+				setText('pipeline-detail', state.finished_at ? `Last finished at: ${state.finished_at}` : '', 'var(--muted)');
+			}
+		}
+
+		async function fetchPipelineStatus() {
+			try {
+				const response = await fetch('/pipeline-status');
+				const state = await response.json();
+				renderPipelineState(state);
+				return state;
+			} catch (error) {
+				setText('run-status', `Status error: ${error.message}`, '#d32f2f');
+				return null;
+			}
+		}
+
+		function startPipelinePolling() {
+			if (pipelinePollTimer) {
+				clearInterval(pipelinePollTimer);
+			}
+
+			pipelinePollTimer = setInterval(async () => {
+				const state = await fetchPipelineStatus();
+				if (state && !state.is_running) {
+					clearInterval(pipelinePollTimer);
+					pipelinePollTimer = null;
+				}
+			}, 2000);
+		}
+
+		async function runSavedPipeline(onlyMissing) {
+			setText('run-status', 'Starting pipeline...', 'var(--muted)');
+
+			try {
+				const formData = new FormData();
+				formData.append('only_missing', onlyMissing ? 'true' : 'false');
+
+				const response = await fetch('/run-saved-terms-pipeline', {
+					method: 'POST',
+					body: formData,
+				});
+
+				const data = await response.json();
+
+				if (data.success) {
+					setText('run-status', data.message, 'var(--success)');
+					startPipelinePolling();
+				} else {
+					setText('run-status', 'Error: ' + data.message, '#d32f2f');
+				}
+			} catch (error) {
+				setText('run-status', 'Error: ' + error.message, '#d32f2f');
+			}
+		}
+
+		async function deleteSingleTerm(termId, termText) {
+			if (!confirm(`Delete this additional term?\n\n${termText}`)) {
+				return;
+			}
+
+			setText('bulk-delete-status', 'Deleting term...', 'var(--muted)');
+
+			try {
+				const response = await fetch('/delete-saved-term', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ term_id: termId }),
+				});
+				const data = await response.json();
+
+				if (!response.ok || !data.success) {
+					setText('bulk-delete-status', 'Error: ' + (data.message || 'Delete failed.'), '#d32f2f');
+					return;
+				}
+
+				setText('bulk-delete-status', data.message, 'var(--success)');
+				setTimeout(() => location.reload(), 700);
+			} catch (error) {
+				setText('bulk-delete-status', 'Error: ' + error.message, '#d32f2f');
+			}
+		}
+
+		async function deleteAllNonProjectTerms() {
+			if (!confirm('Delete all additional uncategorized terms that are not part of the project assignment?')) {
+				return;
+			}
+
+			setText('bulk-delete-status', 'Deleting additional terms...', 'var(--muted)');
+
+			try {
+				const response = await fetch('/delete-non-project-terms', {
+					method: 'POST',
+				});
+				const data = await response.json();
+
+				if (!response.ok || !data.success) {
+					setText('bulk-delete-status', 'Error: ' + (data.message || 'Delete failed.'), '#d32f2f');
+					return;
+				}
+
+				setText('bulk-delete-status', data.message, 'var(--success)');
+				setTimeout(() => location.reload(), 900);
+			} catch (error) {
+				setText('bulk-delete-status', 'Error: ' + error.message, '#d32f2f');
+			}
+		}
+
+		function renderResetState(state) {
+			const total = Number(state.total_steps || 0);
+			const completed = Number(state.completed_steps || 0);
+			const running = Boolean(state.is_running);
+
+			let percent = 0;
+			if (total > 0) {
+				percent = Math.max(0, Math.min(100, Math.round((completed / total) * 100)));
+			}
+			document.getElementById('reset-progress').style.width = `${percent}%`;
+
+			const resetBtn = document.getElementById('reset-btn');
+			if (running) {
+				if (resetBtn) {
+					resetBtn.disabled = true;
+					resetBtn.style.opacity = '0.6';
+				}
+				setText('reset-status', `Reset running: ${completed}/${total} step(s) complete`, 'var(--muted)');
+				setText('reset-detail', state.current_step || 'Preparing reset...', 'var(--muted)');
+				return;
+			}
+
+			if (resetBtn) {
+				resetBtn.disabled = false;
+				resetBtn.style.opacity = '1';
+			}
+
+			if (state.error) {
+				setText('reset-status', 'Error: ' + state.error, '#d32f2f');
+				setText('reset-detail', state.summary || 'Reset failed.', '#d32f2f');
+			} else {
+				setText('reset-status', state.summary || 'No reset job has been started yet.', 'var(--success)');
+				setText('reset-detail', state.finished_at ? `Last finished at: ${state.finished_at}` : '', 'var(--muted)');
+			}
+		}
+
+		async function fetchResetStatus() {
+			try {
+				const response = await fetch('/reset-status');
+				const state = await response.json();
+				renderResetState(state);
+				return state;
+			} catch (error) {
+				setText('reset-status', 'Error: ' + error.message, '#d32f2f');
+				return null;
+			}
+		}
+
+		function startResetPolling() {
+			if (resetPollTimer) {
+				clearInterval(resetPollTimer);
+			}
+
+			resetPollTimer = setInterval(async () => {
+				const state = await fetchResetStatus();
+				if (state && !state.is_running) {
+					clearInterval(resetPollTimer);
+					resetPollTimer = null;
+				}
+			}, 1200);
+		}
+
+		async function resetDatabase(buttonEl) {
+			if (!confirm('Are you sure you want to clear all ETL results? Search terms will be preserved.')) {
+				return;
+			}
+
+			buttonEl.disabled = true;
+			buttonEl.style.opacity = '0.6';
+			setText('reset-status', 'Starting reset...', 'var(--muted)');
+
+			try {
+				const response = await fetch('/start-reset-etl', {
+					method: 'POST',
+				});
+
+				const data = await response.json();
+				if (!response.ok || !data.success) {
+					setText('reset-status', 'Error: ' + (data.message || 'Could not start reset.'), '#d32f2f');
+					buttonEl.disabled = false;
+					buttonEl.style.opacity = '1';
+					return;
+				}
+
+				setText('reset-status', data.message, 'var(--success)');
+				startResetPolling();
+			} catch (error) {
+				setText('reset-status', 'Error: ' + error.message, '#d32f2f');
+				buttonEl.disabled = false;
+				buttonEl.style.opacity = '1';
+			}
+		}
+
+		(async () => {
+			const pipelineState = await fetchPipelineStatus();
+			if (pipelineState && pipelineState.is_running) {
+				startPipelinePolling();
+			}
+
+			const resetState = await fetchResetStatus();
+			if (resetState && resetState.is_running) {
+				startResetPolling();
+			}
+		})();
+	</script>
+</body>
+</html>

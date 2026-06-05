@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CortexSearch | Admin ETL Console</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.18); border-radius: 10px; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+    <div class="flex h-screen w-full">
+        <!-- LEFT: User Search -->
+        <main id="left-panel" class="w-1/2 bg-white p-10 overflow-auto">
+            <div class="max-w-3xl mx-auto">
+                <div class="flex items-start gap-3">
+                    <button id="new-search-btn" class="hidden bg-white text-slate-700 px-3 py-1 rounded-full text-sm font-semibold">New Search</button>
+                </div>
+                <header class="flex items-center justify-between gap-4 mb-6">
+                    <div class="flex items-center gap-4">
+                        <div class="bg-blue-50 rounded-full p-2 flex items-center justify-center">
+                        <img src="{{ url_for('static', filename='images/waterbear.svg') }}" alt="WaterBear" class="w-12 h-12 rounded-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex'">
+                        <div class="hidden items-center justify-center w-12 h-12 rounded-full bg-blue-50 text-blue-600 font-bold" aria-hidden="true">W</div>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold text-slate-900">WaterBear</h1>
+                        <p class="text-sm text-slate-500">User Search Engine</p>
+                    </div>
+                    </div>
+
+                    <div class="flex items-center">
+                                    <a id="serp-archive-btn" href="/screenshot-library" class="inline-block mr-3 bg-slate-700 hover:bg-slate-800 text-white px-3 py-2 rounded-full text-sm font-semibold">SERP Archive</a>
+                                    <a id="ranked-results-btn" href="#" onclick="showRankedResults()" class="inline-block mr-3 bg-slate-700 hover:bg-slate-800 text-white px-3 py-2 rounded-full text-sm font-semibold">Ranked Results</a>
+                                    <button id="reset-etl-btn" onclick="confirmReset()" class="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-full text-sm font-semibold">Reset ETL Tables</button>
+                                </div>
+                </header>
+
+                <form id="search-form" method="post" action="/results" class="relative mb-6">
+                    <input id="search-input" name="search_term" type="text" placeholder="Enter search term..." class="w-full pl-12 pr-6 py-4 text-lg rounded-full border border-slate-200 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50" required list="saved-terms-datalist" autocomplete="off">
+                    <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"><i class="fas fa-search"></i></span>
+                </form>
+
+                <div class="flex gap-3 mb-6 justify-center">
+                    <button id="standard-search-btn" type="button" class="bg-blue-600 text-white px-4 py-2 rounded-full font-semibold" onclick="startStandardSearch()">Standard Search</button>
+                    <button id="deep-search-btn" type="button" class="bg-yellow-500 text-slate-900 px-4 py-2 rounded-full font-semibold" onclick="startDeepSearch()">Deep Search (OCR)</button>
+                </div>
+
+                <div class="mt-6">
+                    <div class="bg-white rounded-xl p-6 shadow-sm">
+                        <div class="text-sm font-bold text-slate-700 mb-3">INSTRUCTIONS: <span class="font-normal">To search, enter a new phrase of 4-5 words above OR select one of the default project requirement phrases below.</span></div>
+
+                        {% set romans = ['i','ii','iii','iv','v','vi','vii','viii','ix','x'] %}
+                        <div class="space-y-3 mt-2">
+                            {% for term in saved_terms %}
+                            <button type="button" data-term="{{ term.term_text|e }}" onclick="fillTerm(this.dataset.term)" class="w-full flex items-center gap-4 bg-slate-100 text-slate-700 px-4 py-3 rounded-full hover:bg-blue-50 text-sm">
+                                <div class="flex items-center justify-center w-8 h-8 bg-blue-50 text-blue-600 rounded-full font-semibold">{{ romans[loop.index0] }}</div>
+                                <div class="text-sm text-left flex-1">{{ term.term_text }}</div>
+                            </button>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <section class="space-y-4">
+                    {% if search_results %}
+                        {% for result in search_results %}
+                        <article class="bg-white rounded-2xl shadow p-5 flex items-center gap-4 border border-slate-100">
+                            <div class="flex-shrink-0">
+                                {% if result.type == 'ocr' %}
+                                <i class="fas fa-camera text-blue-500 text-2xl"></i>
+                                {% else %}
+                                <i class="fas fa-globe text-slate-400 text-2xl"></i>
+                                {% endif %}
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="text-xs text-slate-400 font-semibold mb-1">{{ result.type|capitalize }}{% if result.subtype %} / {{ result.subtype|capitalize }}{% endif %}</div>
+                                <div class="font-semibold text-slate-900 truncate">{{ result.title }}</div>
+                                <div class="text-xs text-slate-500 truncate">{{ result.url }}</div>
+                            </div>
+                            <div class="flex flex-col items-end">
+                                <div class="text-xs text-slate-400">Score: {{ result.score }}</div>
+                                <div class="w-20 h-2 bg-slate-200 rounded-full mt-1">
+                                    <div class="h-2 rounded-full bg-blue-500" style="width: {{ result.score }}%"></div>
+                                </div>
+                            </div>
+                        </article>
+                        {% endfor %}
+                    {% else %}
+                        <div class="bg-white rounded-xl p-6 text-slate-600">Save a term and run the pipeline to populate results.</div>
+                    {% endif %}
+                </section>
+
+                
+            </div>
+
+            <datalist id="saved-terms-datalist">
+                {% for term in saved_term_texts %}
+                <option value="{{ term }}"></option>
+                {% endfor %}
+            </datalist>
+        </main>
+
+        <!-- RIGHT: Admin ETL Console -->
+        <aside class="w-1/2 bg-slate-900 text-slate-300 p-6 overflow-auto flex flex-col gap-6">
+            <header class="flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="bg-blue-900 rounded-full p-2 flex items-center justify-center">
+                        <img src="{{ url_for('static', filename='images/waterbear.svg') }}" alt="WaterBear" class="w-10 h-10 rounded-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex'">
+                        <div class="hidden items-center justify-center w-10 h-10 rounded-full bg-blue-900 text-white font-bold" aria-hidden="true">W</div>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-semibold text-white">Admin ETL Console</h2>
+                    </div>
+                </div>
+
+                <!-- header actions removed (moved to left panel under search) -->
+            </header>
+
+            <div class="bg-slate-800 rounded-lg p-6">
+                <div class="font-semibold text-white mb-2">INGESTION & PIPELINE WORKFLOW (3‑STEP GUIDE)</div>
+                <div class="grid grid-cols-1 gap-6 md:grid-cols-3 items-start">
+                    <div class="flex flex-col items-start gap-2">
+                        <div class="text-yellow-300 text-2xl"><i class="fas fa-cog"></i></div>
+                        <div class="font-semibold text-white">1. CONFIGURE EXTRACTION</div>
+                        <div class="text-xs text-slate-400">Save a specific phrase to initialize DB and configure extraction settings.</div>
+                        <div class="mt-2"><button class="bg-yellow-500 text-slate-900 px-3 py-2 rounded text-xs font-semibold w-full md:w-auto text-center">INITIALIZE DB</button></div>
+                    </div>
+                    <div class="flex flex-col items-start gap-2">
+                        <div class="text-yellow-300 text-2xl"><i class="fas fa-network-wired"></i></div>
+                        <div class="font-semibold text-white">2. EXECUTE SCRAPERS</div>
+                        <div class="text-xs text-slate-400">Run HTTP scrapers or OCR screenshot captures for target URLs.</div>
+                        <div class="mt-2 flex flex-wrap gap-2">
+                            <button class="bg-slate-700 text-white px-3 py-2 rounded text-xs w-full sm:w-auto">RUN HTTP SCRAPER</button>
+                            <button class="bg-slate-700 text-white px-3 py-2 rounded text-xs w-full sm:w-auto">RUN OCR SCRAPER</button>
+                        </div>
+                    </div>
+                    <div class="flex flex-col items-start gap-2">
+                        <div class="text-yellow-300 text-2xl"><i class="fas fa-search"></i></div>
+                        <div class="font-semibold text-white">3. QUERY ENGINE</div>
+                        <div class="text-xs text-slate-400">Review ad-free, ranked results produced by the ETL pipeline.</div>
+                        <div class="mt-2"><button class="bg-slate-700 text-white px-3 py-2 rounded text-xs w-full md:w-auto">VIEW ETL LOGS</button></div>
+                    </div>
+                </div>
+                <div class="mt-3 text-sm text-slate-400">A clear, concise workflow for ingesting, scraping, and querying data. Use these actions to initialize and run the pipeline, then inspect logs and results.</div>
+            </div>
+
+            <!-- Live Pipeline Status panels (Regular + Screenshot) -->
+            <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-slate-800 rounded-lg p-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <div class="text-sm font-semibold text-white">Standard Search Pipeline Live Status</div>
+                            <div id="regular-summary" class="text-xs text-slate-400 mt-1">{{ pipeline_state.summary if pipeline_state else 'No pipeline job started yet.' }}</div>
+                        </div>
+                        <div class="text-xs text-slate-400">{{ pipeline_state.finished_at if pipeline_state and pipeline_state.finished_at else '' }}</div>
+                    </div>
+                    <div class="mt-2">
+                        <div class="w-full bg-slate-700 rounded-full h-2">
+                            <div id="regular-progress-bar" class="bg-emerald-500 h-2 rounded-full" style="width: {{ (pipeline_state.processed_terms / (pipeline_state.total_terms or 1) * 100) if pipeline_state and pipeline_state.total_terms else 0 }}%"></div>
+                        </div>
+                        <div class="flex items-center justify-between text-xs text-slate-400 mt-2">
+                            <div id="regular-counts">{{ pipeline_state.processed_terms if pipeline_state else 0 }} / {{ pipeline_state.total_terms if pipeline_state else 0 }} processed</div>
+                            <div id="regular-status">{{ 'Running' if pipeline_state and pipeline_state.is_running else 'Idle' }}</div>
+                        </div>
+                        <div class="mt-2 text-xs text-slate-300 font-mono bg-slate-900 rounded p-2 h-28 overflow-y-auto" id="regular-log">
+                            {% for line in pipeline_logs %}<div>{{ line }}</div>{% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-800 rounded-lg p-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <div class="text-sm font-semibold text-white">Deep Search Pipeline Live Status</div>
+                            <div id="screenshot-summary" class="text-xs text-slate-400 mt-1">{{ screenshot_state.summary if screenshot_state else 'No screenshot job started yet.' }}</div>
+                        </div>
+                        <div class="text-xs text-slate-400">{{ screenshot_state.finished_at if screenshot_state and screenshot_state.finished_at else '' }}</div>
+                    </div>
+                    <div class="mt-2">
+                        <div class="w-full bg-slate-700 rounded-full h-2">
+                            <div id="screenshot-progress-bar" class="bg-blue-500 h-2 rounded-full" style="width: {{ (screenshot_state.processed_terms / (screenshot_state.total_terms or 1) * 100) if screenshot_state and screenshot_state.total_terms else 0 }}%"></div>
+                        </div>
+                        <div class="flex items-center justify-between text-xs text-slate-400 mt-2">
+                            <div id="screenshot-counts">{{ screenshot_state.processed_terms if screenshot_state else 0 }} / {{ screenshot_state.total_terms if screenshot_state else 0 }} processed</div>
+                            <div id="screenshot-status">{{ 'Running' if screenshot_state and screenshot_state.is_running else 'Idle' }}</div>
+                        </div>
+                        <div class="mt-2 text-xs text-slate-300 font-mono bg-slate-900 rounded p-2 h-28 overflow-y-auto" id="screenshot-log">
+                            {% for line in screenshot_logs %}<div>{{ line }}</div>{% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-6">
+                <div class="bg-slate-800 rounded-lg p-4">
+                    <div class="text-sm font-semibold text-white mb-3">Term Status</div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-slate-200">
+                            <thead class="text-xs text-slate-400 uppercase">
+                                <tr>
+                                    <th class="px-3 py-2 text-left">Search Term</th>
+                                    <th class="px-3 py-2 text-left">Status</th>
+                                    <th class="px-3 py-2 text-left">Type</th>
+                                    <th class="px-3 py-2 text-left">Method</th>
+                                    <th class="px-3 py-2 text-left">Timestamp</th>
+                                    <th class="px-3 py-2 text-left">Results</th>
+                                </tr>
+                            </thead>
+                            <tbody id="term-status-body">
+                                {% for term in term_status %}
+                                <tr class="border-t border-slate-700">
+                                    <td class="px-3 py-3">{{ term.name }}</td>
+                                    <td class="px-3 py-3">
+                                        {% if term.status == 'pending' %}
+                                        <span class="inline-flex items-center px-3 py-1 rounded-full bg-slate-600 text-slate-200 text-xs font-semibold">Pending</span>
+                                        {% elif term.status == 'running' %}
+                                        <span class="inline-flex items-center px-3 py-1 rounded-full bg-yellow-400 text-slate-900 text-xs font-semibold">Running</span>
+                                        {% elif term.status == 'completed' %}
+                                        <span class="inline-flex items-center px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-semibold">Completed</span>
+                                        {% elif term.status == 'failed' %}
+                                        <span class="inline-flex items-center px-3 py-1 rounded-full bg-red-600 text-white text-xs font-semibold">Failed</span>
+                                        {% else %}
+                                        <span class="inline-flex items-center px-3 py-1 rounded-full bg-slate-600 text-slate-200 text-xs font-semibold">{{ term.status|capitalize }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="px-3 py-3"><span class="inline-flex items-center px-2 py-1 rounded-full bg-slate-700 text-xs">{{ term.type }}</span></td>
+                                    <td class="px-3 py-3">{{ term.engine or '-' }}</td>
+                                    <td class="px-3 py-3">{{ term.timestamp or '-' }}</td>
+                                    <td class="px-3 py-3"><button type="button" onclick="openAudit({{ term.id }})" class="inline-block bg-blue-600 text-white px-3 py-1 rounded text-xs">Inspect</button></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Audit Modal (hidden by default) -->
+            <div id="audit-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/50">
+                <div class="bg-white rounded-lg w-11/12 max-w-6xl p-6 max-h-[90vh] overflow-auto">
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <h3 id="audit-title" class="text-lg font-semibold text-slate-900">Pipeline Audit</h3>
+                            <div id="audit-subtitle" class="text-xs text-slate-500">Detailed ETL lifecycle for the selected search term.</div>
+                        </div>
+                        <div>
+                            <button onclick="closeAudit()" class="text-slate-500 hover:text-slate-700">✕</button>
+                        </div>
+                    </div>
+
+                    <div id="audit-metadata" class="mt-4 text-sm text-slate-700">Loading...</div>
+
+                    <div class="mt-4 overflow-auto max-h-[64vh] border border-slate-100 rounded">
+                        <table class="w-full text-sm text-slate-700 bg-white table-fixed">
+                            <thead class="bg-slate-100 text-xs text-slate-600">
+                                <tr>
+                                    <th class="px-3 py-2 text-left" style="width:40%;">Raw URL</th>
+                                    <th class="px-3 py-2 text-left" style="width:30%;">Cleaned URL</th>
+                                    <th class="px-3 py-2 text-left" style="width:8%;">Engine</th>
+                                    <th class="px-3 py-2 text-left" style="width:17%;">Status</th>
+                                    <th class="px-3 py-2 text-right" style="width:5%;">Freq Score</th>
+                                </tr>
+                            </thead>
+                            <tbody id="audit-ledger-body" class="text-xs">
+                                <!-- filled by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="mt-4 text-right">
+                        <button onclick="closeAudit()" class="bg-slate-700 text-white px-4 py-2 rounded">Close</button>
+                    </div>
+                </div>
+            </div>
+
+            <footer class="mt-auto text-xs text-slate-500 text-center"></footer>
+        </aside>
+    </div>
+
+    <script>
+    (function () {
+        'use strict';
+
+        function _escapeHtml(text) {
+            if (!text) return '';
+            return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function fillTerm(value) {
+            var el = document.getElementById('search-input');
+            if (el) { el.value = value; el.focus(); }
+        }
+
+        async function startDeepSearch() {
+            var termEl = document.getElementById('search-input');
+            var term = termEl ? termEl.value.trim() : '';
+            if (!term) { alert('Please enter a search term before starting Deep Search (OCR).'); return; }
+            try {
+                var resp = await fetch('/add-and-run-screenshot-pipeline', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: new URLSearchParams({ search_term: term })
+                });
+                var data = {};
+                try { data = await resp.json(); } catch (e) { data = {}; }
+                if (resp.ok) alert(data.message || 'Deep Search (OCR) started.'); else alert(data.message || 'Failed to start Deep Search (OCR).');
+            } catch (err) { alert('Network error: ' + String(err)); }
+        }
+
+        async function startStandardSearch() {
+            var termEl = document.getElementById('search-input');
+            var term = termEl ? termEl.value.trim() : '';
+            if (!term) { alert('Please enter a search term before starting Standard Search.'); return; }
+            var btn = document.getElementById('standard-search-btn');
+            if (btn) btn.disabled = true;
+            try {
+                var resp = await fetch('/add-and-run-pipeline', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: new URLSearchParams({ search_term: term })
+                });
+                var data = {};
+                try { data = await resp.json(); } catch (e) { data = {}; }
+                if (resp.ok) alert(data.message || 'Standard Search started.'); else alert(data.message || 'Failed to start Standard Search.');
+            } catch (err) { alert('Network error: ' + String(err)); }
+            finally { if (btn) btn.disabled = false; }
+        }
+
+        function renderLogLines(containerId, lines) {
+            var el = document.getElementById(containerId);
+            if (!el) return;
+            el.innerHTML = '';
+            (lines || []).forEach(function (l) { var d = document.createElement('div'); d.textContent = l; el.appendChild(d); });
+            el.scrollTop = el.scrollHeight;
+        }
+
+        async function openAudit(termId) {
+            var modal = document.getElementById('audit-modal');
+            var metadataEl = document.getElementById('audit-metadata');
+            var ledgerBody = document.getElementById('audit-ledger-body');
+            if (!modal || !metadataEl || !ledgerBody) return;
+            modal.classList.remove('hidden');
+            metadataEl.textContent = 'Loading...';
+            ledgerBody.innerHTML = '<tr><td class="p-3" colspan="5">Loading...</td></tr>';
+            try {
+                var resp = await fetch('/term-audit?term_id=' + encodeURIComponent(termId));
+                var txt = await resp.text();
+                var data = null;
+                try { data = txt ? JSON.parse(txt) : null; } catch (e) { metadataEl.textContent = 'Server error: ' + (txt || 'Empty response'); ledgerBody.innerHTML = ''; return; }
+                if (!resp.ok || !data || !data.success) { metadataEl.textContent = (data && data.message) ? data.message : 'Failed to load audit.'; ledgerBody.innerHTML = ''; return; }
+                var meta = data.metadata || {};
+                metadataEl.innerHTML = '<strong>Total URLs Scraped:</strong> ' + (meta.total_raw || 0) + ' &nbsp;|&nbsp; <strong>Total URLs Cleaned:</strong> ' + (meta.total_clean || 0) + ' &nbsp;|&nbsp; <strong>Top Frequency Score:</strong> ' + (meta.top_frequency_score || 0);
+                ledgerBody.innerHTML = '';
+                var rows = data.rows || [];
+                if (!rows.length) {
+                    ledgerBody.innerHTML = '<tr><td class="p-3" colspan="5">No URL rows found for this term.</td></tr>';
+                } else {
+                    rows.forEach(function (r) {
+                        var tr = document.createElement('tr'); tr.className = 'border-t';
+                        var tdRaw = document.createElement('td'); tdRaw.className = 'px-3 py-2 text-xs break-words whitespace-normal'; tdRaw.textContent = r.raw_url || '-'; tr.appendChild(tdRaw);
+                        var tdClean = document.createElement('td'); tdClean.className = 'px-3 py-2 text-xs break-words whitespace-normal';
+                        if (r.clean_url) { var a = document.createElement('a'); a.className = 'text-blue-600 underline break-words whitespace-normal'; a.href = r.clean_url; a.target = '_blank'; a.textContent = r.clean_url; tdClean.appendChild(a);} else { tdClean.textContent = '-'; }
+                        tr.appendChild(tdClean);
+                        var tdEngine = document.createElement('td'); tdEngine.className = 'px-3 py-2 text-xs'; tdEngine.textContent = r.engine || '-'; tr.appendChild(tdEngine);
+                        var tdReason = document.createElement('td'); tdReason.className = 'px-3 py-2 text-xs'; tdReason.textContent = r.reason || '-'; tr.appendChild(tdReason);
+                        var tdFreq = document.createElement('td'); tdFreq.className = 'px-3 py-2 text-right text-xs'; tdFreq.textContent = String(r.frequency_score || 0); tr.appendChild(tdFreq);
+                        ledgerBody.appendChild(tr);
+                    });
+                }
+            } catch (err) { metadataEl.textContent = 'Network error: ' + String(err); ledgerBody.innerHTML = ''; }
+        }
+
+        function closeAudit() { var modal = document.getElementById('audit-modal'); if (modal) modal.classList.add('hidden'); }
+
+        async function confirmReset() {
+            var confirmed = window.confirm('Reset ETL Tables will DELETE all RawResults, CleanResults, TermFrequencies, and ScreenshotCaptures. This cannot be undone. Proceed?');
+            if (!confirmed) return;
+            var btn = document.getElementById('reset-etl-btn'); if (btn) { btn.disabled = true; btn.textContent = 'Resetting...'; }
+            try {
+                var resp = await fetch('/start-reset-etl-clear-transients', { method: 'POST' });
+                var data = {};
+                try { data = await resp.json(); } catch (e) { data = {}; }
+                if (!resp.ok) { alert(data.message || 'Failed to start reset.'); if (btn) { btn.disabled = false; btn.textContent = 'Reset ETL Tables'; } return; }
+                var tbody = document.getElementById('term-status-body'); if (tbody) tbody.innerHTML = '<tr><td class="px-3 py-3" colspan="6">Reset in progress — term status cleared.</td></tr>';
+                var poll = setInterval(async function () { try { var s = await fetch('/reset-status'); var st = {}; try { st = await s.json(); } catch (e) { st = {}; } if (!st || !st.is_running) { clearInterval(poll); if (btn) { btn.disabled = false; btn.textContent = 'Reset ETL Tables'; } alert('Reset completed. ETL tables are now empty.'); } } catch (e) { clearInterval(poll); if (btn) { btn.disabled = false; btn.textContent = 'Reset ETL Tables'; } console.error('Reset poll error', e); alert('Reset started but polling failed. Reload the page later to confirm.'); } }, 1500);
+            } catch (err) { alert('Network error starting reset: ' + String(err)); if (btn) { btn.disabled = false; btn.textContent = 'Reset ETL Tables'; } }
+        }
+
+        async function pollRegular() {
+            try {
+                var statusResp = await fetch('/pipeline-status'); var status = {}; try { status = await statusResp.json(); } catch (e) { status = {}; }
+                var logsResp = await fetch('/pipeline-logs?limit=240'); var logs = {}; try { logs = await logsResp.json(); } catch (e) { logs = {}; }
+                var processed = status.processed_terms || 0; var total = status.total_terms || 0; var percent = total ? Math.round((processed / total) * 100) : (status.is_running ? 6 : 0);
+                var bar = document.getElementById('regular-progress-bar'); if (bar) bar.style.width = percent + '%'; var counts = document.getElementById('regular-counts'); if (counts) counts.textContent = processed + ' / ' + total + ' processed'; var st = document.getElementById('regular-status'); if (st) st.textContent = status.is_running ? 'Running' : 'Idle'; var summary = document.getElementById('regular-summary'); if (summary) summary.textContent = status.summary || summary.textContent; renderLogLines('regular-log', (logs && logs.lines) ? logs.lines : []);
+            } catch (err) { console.error('Regular poll error', err); }
+        }
+
+        async function pollScreenshot() {
+            try {
+                var statusResp = await fetch('/screenshot-pipeline-status'); var status = {}; try { status = await statusResp.json(); } catch (e) { status = {}; }
+                var logsResp = await fetch('/screenshot-pipeline-logs?limit=240'); var logs = {}; try { logs = await logsResp.json(); } catch (e) { logs = {}; }
+                var processed = status.processed_terms || 0; var total = status.total_terms || 0; var percent = total ? Math.round((processed / total) * 100) : (status.is_running ? 6 : 0);
+                var bar = document.getElementById('screenshot-progress-bar'); if (bar) bar.style.width = percent + '%'; var counts = document.getElementById('screenshot-counts'); if (counts) counts.textContent = processed + ' / ' + total + ' processed'; var st = document.getElementById('screenshot-status'); if (st) st.textContent = status.is_running ? 'Running' : 'Idle'; var summary = document.getElementById('screenshot-summary'); if (summary) summary.textContent = status.summary || summary.textContent; renderLogLines('screenshot-log', (logs && logs.lines) ? logs.lines : []);
+            } catch (err) { console.error('Screenshot poll error', err); }
+        }
+
+        function startPipelinePolling() { pollRegular(); pollScreenshot(); setInterval(pollRegular, 2500); setInterval(pollScreenshot, 2500); }
+
+        // Ranked Results: swap left panel content with a ranked-results table view
+        var _originalLeftPanelHTML = null;
+        var _originalLayout = null;
+
+        async function fetchRankedResults(limit) {
+            try {
+                var resp = await fetch('/api/ranked-results?limit=' + encodeURIComponent(limit));
+                var data = await resp.json();
+                return data.rows || [];
+            } catch (err) {
+                console.error('Failed to fetch ranked results', err);
+                return [];
+            }
+        }
+
+        // Format `engine` and `pipeline_mode` into a single display string without duplication
+        function formatEngineAndMode(engine, mode) {
+            var eng = (engine || '').toString();
+            var md = (mode || '').toString();
+            var lowerEng = eng.toLowerCase();
+            var lowerMd = md.toLowerCase();
+            if (!md || md === '-' || md.trim() === '') return eng || '-';
+            // if engine already contains the mode word (e.g., 'screenshot'), don't repeat it
+            if (lowerEng.indexOf(lowerMd) !== -1) return eng || '-';
+            // otherwise join with a separator
+            return (eng || '-') + ' / ' + md;
+        }
+
+        function renderRankedTable(rows, maxRows) {
+            var wrapper = document.getElementById('ranked-table-wrapper');
+            if (!wrapper) return;
+            wrapper.innerHTML = '';
+
+            // update header label when present
+            var limitLabel = document.getElementById('ranked-limit-label');
+            if (limitLabel) limitLabel.textContent = String(maxRows);
+
+            var scroll = document.createElement('div');
+            scroll.className = 'overflow-y-auto overflow-x-hidden border rounded bg-white';
+            scroll.style.maxHeight = '62vh';
+
+            var table = document.createElement('table');
+            table.className = 'w-full table-fixed text-sm ranked-table';
+
+            var colgroup = document.createElement('colgroup');
+            ['5%','28%','42%','15%','10%'].forEach(function(w){ var c = document.createElement('col'); c.style.width = w; colgroup.appendChild(c); });
+            table.appendChild(colgroup);
+
+            var thead = document.createElement('thead');
+            thead.className = 'bg-slate-100 sticky top-0';
+            thead.innerHTML = '<tr class="text-xs text-slate-600"><th class="px-3 py-2 text-left">Rank</th><th class="px-3 py-2 text-left">Search Entity</th><th class="px-3 py-2 text-left">URL</th><th class="px-3 py-2 text-left">Source & Pipeline Pathway</th><th class="px-3 py-2 text-right whitespace-normal leading-tight">Weighted Frequency</th></tr>';
+            table.appendChild(thead);
+
+            var tbody = document.createElement('tbody');
+            tbody.className = 'divide-y divide-slate-100 bg-white';
+
+            rows.forEach(function (r, idx) {
+                var tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 even:bg-slate-50';
+
+                var tdIndex = document.createElement('td'); tdIndex.className = 'px-3 py-2'; tdIndex.textContent = String(idx + 1); tr.appendChild(tdIndex);
+
+                var tdTerm = document.createElement('td'); tdTerm.className = 'px-3 py-2 break-words whitespace-normal'; tdTerm.textContent = r.term_text || '-'; tr.appendChild(tdTerm);
+
+                var tdUrl = document.createElement('td'); tdUrl.className = 'px-3 py-2 break-words whitespace-normal';
+                var a = document.createElement('a'); a.href = r.clean_url || '#'; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = r.clean_url || '-'; a.className = 'text-blue-600 underline break-words whitespace-normal';
+                tdUrl.appendChild(a); tr.appendChild(tdUrl);
+
+                var tdEngine = document.createElement('td'); tdEngine.className = 'px-3 py-2';
+                tdEngine.textContent = formatEngineAndMode(r.engine, r.pipeline_mode);
+                tr.appendChild(tdEngine);
+
+                var tdFreq = document.createElement('td'); tdFreq.className = 'px-3 py-2 text-right font-semibold'; tdFreq.textContent = String(r.frequency_count || 0); tr.appendChild(tdFreq);
+
+                tbody.appendChild(tr);
+            });
+
+            table.appendChild(tbody);
+            scroll.appendChild(table);
+            wrapper.appendChild(scroll);
+        }
+
+        async function showRankedResults(defaultLimit) {
+            var limit = parseInt(defaultLimit) || 30;
+            var left = document.getElementById('left-panel'); if (!left) return;
+            var right = document.querySelector('aside');
+            if (_originalLeftPanelHTML === null) _originalLeftPanelHTML = left.innerHTML;
+            if (_originalLayout === null) _originalLayout = { leftClass: left.className, rightClass: right ? right.className : null };
+
+            // expand left panel to give more room for table
+            left.classList.remove('w-1/2'); left.classList.add('w-3/5');
+            if (right) { right.classList.remove('w-1/2'); right.classList.add('w-2/5'); }
+
+            // show New Search toggle (also provide a dedicated button inside the ranked header)
+            var newBtn = document.getElementById('new-search-btn'); if (newBtn) newBtn.classList.add('hidden');
+
+            // build ranked container (use full width)
+            left.innerHTML = '';
+            var container = document.createElement('div'); container.className = 'max-w-full mx-auto px-2';
+            container.innerHTML = `
+                <div class="bg-white rounded-xl p-6 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center gap-3">
+                            <button id="ranked-new-search-btn" class="bg-white border border-slate-200 text-slate-700 px-3 py-1 rounded-full text-sm font-semibold">← New Search</button>
+                            <h2 class="text-2xl font-bold text-slate-900 leading-tight">Ranked Results</h2>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <div class="text-sm text-slate-600">Rows:</div>
+                            <select id="ranked-limit-selector" class="border rounded px-2 py-1 text-sm bg-white">
+                                <option value="30">30</option>
+                                <option value="50">50</option>
+                                <option value="100">100</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="text-sm text-slate-500 mb-4">Results are ranked by frequency; click the URL to open the source.</div>
+                    <div id="ranked-table-wrapper" class="mt-2"></div>
+                </div>`;
+            left.appendChild(container);
+
+            var rankedNewBtn = document.getElementById('ranked-new-search-btn'); if (rankedNewBtn) rankedNewBtn.addEventListener('click', restoreLeftPanel);
+
+            var selector = document.getElementById('ranked-limit-selector');
+            if (selector) selector.value = String(limit);
+            selector && selector.addEventListener('change', function (e) { var v = parseInt(e.target.value) || 30; fetchRankedAndRender(v); });
+
+            async function fetchRankedAndRender(n) {
+                var rows = await fetchRankedResults(n);
+                renderRankedTable(rows.slice(0, n), n);
+            }
+
+            fetchRankedAndRender(limit);
+        }
+
+        function restoreLeftPanel() {
+            var left = document.getElementById('left-panel'); if (!left) return;
+            var right = document.querySelector('aside');
+            if (_originalLeftPanelHTML !== null) {
+                left.innerHTML = _originalLeftPanelHTML;
+                _originalLeftPanelHTML = null;
+            }
+            // restore layout classes if we changed them
+            if (_originalLayout) {
+                left.className = _originalLayout.leftClass;
+                if (right && _originalLayout.rightClass !== null) right.className = _originalLayout.rightClass;
+                _originalLayout = null;
+            }
+            var newBtn = document.getElementById('new-search-btn'); if (newBtn) newBtn.classList.add('hidden');
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            // expose globals used by inline onclick attributes
+            window.fillTerm = fillTerm;
+            window.startDeepSearch = startDeepSearch;
+            window.startStandardSearch = startStandardSearch;
+            window.openAudit = openAudit;
+            window.closeAudit = closeAudit;
+            window.confirmReset = confirmReset;
+            // expose ranked toggles
+            window.showRankedResults = showRankedResults;
+            window.restoreLeftPanel = restoreLeftPanel;
+            var newBtn = document.getElementById('new-search-btn'); if (newBtn) newBtn.addEventListener('click', restoreLeftPanel);
+            startPipelinePolling();
+        });
+
+    })();
+    </script>
+</body>
+</html>

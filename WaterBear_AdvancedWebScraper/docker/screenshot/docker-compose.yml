@@ -1,0 +1,29 @@
+name: advanced-web-scraper-screenshot
+
+services:
+  screenshot-runtime:
+    build:
+      context: ../..
+      dockerfile: docker/screenshot/Dockerfile
+    image: advanced-web-scraper-screenshot:latest
+    container_name: screenshot-runtime
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      DB_SERVER: ${SCREENSHOT_DB_SERVER:-host.docker.internal,1433}
+      DB_NAME: ${SCREENSHOT_DB_NAME:-MY_CUSTOM_BOT}
+      DB_USER: ${SCREENSHOT_DB_USER:-sa}
+      DB_PASSWORD: ${SCREENSHOT_DB_PASSWORD:-SuperStrongPassword123!}
+      TESSERACT_CMD: /usr/bin/tesseract
+      CHROME_BINARY_PATH: /usr/bin/chromium
+      CHROMEDRIVER_PATH: /usr/bin/chromedriver
+      PYSHARK_INTERFACE: ${SCREENSHOT_PYSHARK_INTERFACE:-any}
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - ../../data_storage:/app/data_storage
+    ports:
+      - "${SCREENSHOT_WEB_PORT:-5000}:5000"
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    command: python -m src.web.app
